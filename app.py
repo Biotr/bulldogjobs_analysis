@@ -1,23 +1,26 @@
-import streamlit as st
 import pandas as pd
 import plotly.express as px
-from data import get_offers
-from logic import get_avg_salary_by_experience, check_remote
+import streamlit as st
+from data import BulldogJobScraper
+from logic import Converter
 
 st.set_page_config(layout="wide", page_title="Oferty IT")
 st.title("Analiza Ofert - Bulldogjobs.com")
 
-df = get_offers()
+scraper = BulldogJobScraper()
+df = scraper.scrape()
 
 df["srednia"] = (df["minimalne_wynagrodzenie"] + df["maksymalne_wynagrodzenie"]) / 2
 
-df["tryb_pracy"] = df["lokalizacja"].apply(check_remote)
+df["tryb_pracy"] = df["lokalizacja"].apply(Converter.check_remote)
 
 col1, col2 = st.columns(2)
 
 with col1:
     st.subheader("Średnie zarobki wg doświadczenia")
-    avg_exp = get_avg_salary_by_experience(df)
+
+    avg_exp = Converter.get_avg_salary_by_experience(df)
+
     fig1 = px.bar(
         avg_exp,
         x="doswiadczenie",
@@ -43,7 +46,7 @@ with col2:
 col3, col4 = st.columns(2)
 
 with col3:
-    st.subheader("️Ranking miast")
+    st.subheader("Ranking miast")
     df_exploded = df.explode("lokalizacja")
     city_ranking = df_exploded[df_exploded["lokalizacja"] != "Remote"]["lokalizacja"].value_counts().reset_index()
 
